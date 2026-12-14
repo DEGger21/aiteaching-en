@@ -1,12 +1,12 @@
 # Lab 1: Oracle Bone Script Recognition Based on Convolutional Neural Networks
 
-[Back to Repository Home](../../README.md) · [Day 1 Lab Guide](../docs/AI-Principles-and-Applications-Lab-Guide-Day1.docx)
+[Back to Repository Home](../../README.md)
 
 Train and evaluate a LeNet-based oracle bone script classifier on the Oracle-MNIST dataset using MindSpore.
 
 ## 1. Environment Setup
 
-Create a Huawei Cloud ModelArts Notebook following the Day 1 Lab Guide and use the preinstalled MindSpore Python environment:
+Create a Huawei Cloud ModelArts Notebook following the [ModelArts NPU Rental Guide](../../modelarts-guide.md) and use the preinstalled MindSpore Python environment:
 
 | Configuration | Specification |
 | --- | --- |

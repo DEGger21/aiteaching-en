@@ -1,6 +1,6 @@
 # Lab 3: Sentiment Classification Based on Recurrent Neural Networks
 
-[Back to Repository Home](../../README.md) · [Day 1 Lab Guide](../docs/AI-Principles-and-Applications-Lab-Guide-Day1.docx)
+[Back to Repository Home](../../README.md)
 
 Build a MindSpore RNN / LSTM model with pretrained GloVe word embeddings to classify the sentiment of IMDB movie reviews.
 
@@ -32,7 +32,7 @@ For historical reasons, data and cache paths in the script are hardcoded to `/ho
 
 ## 3. Run the Lab
 
-Configure the environment according to Lab 3 in the Day 1 Lab Guide, then choose either of the following methods to run the experiment.
+Configure the environment according to the [ModelArts NPU Rental Guide](../../modelarts-guide.md), then choose either of the following methods to run the experiment.
 
 ### Option 1: Fill in the Blanks Manually
 

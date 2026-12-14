@@ -1,6 +1,6 @@
 # Lab 6: DeepSeek Large Language Model Fine-Tuning
 
-[Back to Repository Home](../../README.md) · [Day 2 Lab Guide](../docs/AI-Principles-and-Applications-Lab-Guide-Day2.docx)
+[Back to Repository Home](../../README.md)
 
 Fine-tune `DeepSeek-R1-Distill-Qwen-1.5B` with LoRA using MindSpore + MindNLP. Expected training time is approximately 33–35 minutes (3 epochs / 1,398 steps).
 

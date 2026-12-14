@@ -1,6 +1,6 @@
 # Lab 2: Industrial Printed Circuit Board (PCB) Defect Detection Based on YOLO
 
-[Back to Repository Home](../../README.md) · [Day 1 Lab Guide](../docs/AI-Principles-and-Applications-Lab-Guide-Day1.docx)
+[Back to Repository Home](../../README.md)
 
 Train a YOLO model using MindSpore / MindYOLO to detect and localize surface defects on printed circuit boards (PCBs).
 
@@ -22,4 +22,4 @@ This is a temporary signed download link whose encoded expiration time is **Octo
 
 ## 2. Run the Lab
 
-After extraction, follow Lab 2 in the Day 1 Lab Guide to configure the environment and run training and inference.
+After extraction, configure the environment and run training and inference following the extracted lab instructions.

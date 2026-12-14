@@ -1,6 +1,6 @@
 # Lab 5: Language Translation Application Based on Transformer
 
-[Back to Repository Home](../../README.md) · [Day 2 Lab Guide](../docs/AI-Principles-and-Applications-Lab-Guide-Day2.docx)
+[Back to Repository Home](../../README.md)
 
 > This version was verified end-to-end from scratch on 2026-10-24 on a Huawei Cloud ModelArts **CN Southwest-Guiyang1 (`西南-贵阳一`)** instance (image `mindspore_2.4.0-cann_8.0.rc3-py_3.9-euler_2.10.10-aarch64-snt9b`, Ascend 910B4), with training, validation, inference, and BLEU evaluation all passing.
 >

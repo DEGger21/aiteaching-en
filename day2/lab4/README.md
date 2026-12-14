@@ -1,8 +1,8 @@
 # Lab 4: Cartoon Avatar Generation Based on GAN
 
-[Back to Repository Home](../../README.md) · [Day 2 Lab Guide](../docs/AI-Principles-and-Applications-Lab-Guide-Day2.docx)
+[Back to Repository Home](../../README.md)
 
-Train a MindSpore DCGAN model to generate anime-style cartoon avatars. Prepare the Ascend environment according to the lab guide first; all commands below are executed from the `day2/lab4` directory of this repository.
+Train a MindSpore DCGAN model to generate anime-style cartoon avatars. Prepare the Ascend environment according to the [ModelArts NPU Rental Guide](../../modelarts-guide.md) first; all commands below are executed from the `day2/lab4` directory of this repository.
 
 ## 1. Environment Check
 
