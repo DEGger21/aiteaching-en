@@ -9,7 +9,7 @@ Open each lab guide in order. Its first command takes you to the correct folder 
 | Lab | What you will do | What to check |
 | --- | --- | --- |
 | [1 · Oracle bone script recognition](lab1/README.md) | Train a LeNet convolutional network on the Oracle-MNIST images included in the repository. | Compare batch loss during training with test accuracy after each epoch. |
-| [2 · PCB defect detection](lab2/README.md) | Train a YOLOv8 detector with MindYOLO to draw boxes around defects on printed circuit boards. | Save the checkpoint path, then validate the model and read average precision (AP) and average recall (AR). |
+| [2 · PCB defect detection](lab2/README.md) | Use the included MindYOLO code to detect defects on printed circuit boards. The lab guide explains how to extract only the data and weights from the OBS archive. | Save the checkpoint path, then validate the model and read average precision (AP) and average recall (AR). |
 | [3 · Movie review sentiment](lab3/README.md) | Use GloVe word vectors and a bidirectional LSTM to classify IMDB reviews as positive or negative. | Compare validation loss across epochs and check the prediction for “This film is terrible” after the best checkpoint is loaded. |
 
 ## What does `console.py` do?

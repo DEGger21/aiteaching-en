@@ -1,0 +1,24 @@
+# Course downloads, training inputs and generated datasets
+/*.zip
+/*.zip.*
+/.lab2-*/
+/bdd_ud/img/
+/bdd_ud/xml/
+/bdd_ud/images/
+/bdd_ud/xml_label/
+/bdd_ud/labels/
+/bdd_ud/annotations/
+/bdd_ud/*.txt
+/bdd_ud/*.npy
+/pcb_demo/
+/.pcb-*/
+*.ckpt
+
+# ModelArts and training outputs
+__pycache__/
+.ipynb_checkpoints/
+aclinit.json
+fusion_result.json
+kernel_meta/
+/mindyolo-master/runs/
+/mindyolo-master/runs_test/

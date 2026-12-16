@@ -1,0 +1,17 @@
+# __BASE__: [
+#   'yolov5/yolov5s.yaml',
+# ]
+per_batch_size: 16 # 16 * 8 = 128
+weight: ./examples/finetune_car_detection/yolov8-n_500e_mAP372-0e737186-910v2.ckpt
+strict_load: False
+data:
+  dataset_name: bdd_ud
+  train_set: ../bdd_ud/train.txt
+  val_set: ../bdd_ud/val.txt
+  test_set: ../bdd_ud/test.txt
+  nc: 6
+  # class names
+  names: ['missing_hole', 'open_circuit', 'short', 'spur', 'spurious_copper', 'missing_hole']
+optimizer:
+  lr_init: 0.001  # initial learning rate
+  
