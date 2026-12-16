@@ -35,14 +35,16 @@ If you have already cloned the repository, navigate directly to the directory sh
 
 ## 3. Run the Lab
 
-Inside the `oracle-mnist-master` directory, run:
+From `oracle-mnist-master`, start the experiment with the [Day 1 terminal display](../run.py).
 
 ```bash
-python train_mindspore.py
+python ../../run.py train_mindspore.py
 ```
 
 The script runs on Ascend device 0, trains for 15 epochs with a batch size of 64 by default, and evaluates on the test set. Keep your current working directory unchanged so the script can load data from `./oracle/`.
 
 ## 4. Check Results
 
-The terminal prints data loading status, training progress, loss, and evaluation accuracy. Seeing `model.fit completed` indicates the run has finished. The first training run requires computation graph compilation, so please wait patiently for progress logs to appear.
+The first step may take a while to compile. **TRAIN** shows the current epoch, step and batch loss. **EVAL** reports the accuracy for that epoch. Wait for `model.fit completed` and **DONE**.
+
+The display uses only the Python standard library. Set `NO_COLOR=1` to disable colors or run `python train_mindspore.py` to see the original output.

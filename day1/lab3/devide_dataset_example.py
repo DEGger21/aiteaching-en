@@ -11,9 +11,9 @@ from tqdm import tqdm
 from typing import IO
 from pathlib import Path
 
-
-
-cache_dir = '/home/ma-user/work/Rnn/.mindspore_examples'
+lab_dir = Path(__file__).resolve().parent
+cache_dir = lab_dir / '.mindspore_examples'
+imdb_path = lab_dir / 'aclImdb_v1.tar.gz'
 
 def http_get(url: str, temp_file: IO):
     """Download data with requests and visualize progress using tqdm."""
@@ -84,7 +84,7 @@ class IMDBData():
     def __len__(self):
         return len(self.docs)
 
-imdb_train = IMDBData("/home/ma-user/work/Rnn/aclImdb_v1.tar.gz", 'train')
+imdb_train = IMDBData(imdb_path, 'train')
 print("len", len(imdb_train))
 # len(imdb_train)
 
@@ -97,7 +97,7 @@ def load_imdb(imdb_path):
                                     column_names=['text', 'label'], shuffle=False)
     return imdb_train, imdb_test
 
-imdb_train, imdb_test = load_imdb("/home/ma-user/work/Rnn/aclImdb_v1.tar.gz")
+imdb_train, imdb_test = load_imdb(imdb_path)
 imdb_train
 
 import zipfile
@@ -119,7 +119,7 @@ def load_glove(glove_path):
 
 print("glove_before")
 # glove_path = download('glove.6B.zip', 'https://mindspore-website.obs.myhuaweicloud.com/notebook/datasets/glove.6B.zip')
-glove_path = '/home/ma-user/work/Rnn/glove.6B.zip'
+glove_path = lab_dir / 'glove.6B.zip'
 vocab, embeddings = load_glove(glove_path)
 
 
@@ -260,8 +260,6 @@ for epoch in range(num_epochs):
         best_valid_loss = valid_loss
         ms.save_checkpoint(model, ckpt_file_name)
 
-ckpt_file_name = '/home/ma-user/work/Rnn/.mindspore_examples/sentiment-analysis.ckpt'    
-        
 param_dict = ms.load_checkpoint(ckpt_file_name)
 ms.load_param_into_net(model, param_dict)
 
