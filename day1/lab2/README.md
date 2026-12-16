@@ -6,78 +6,80 @@ Train a MindYOLO model to locate and classify defects on printed circuit boards.
 
 ## 1. Open Lab 2
 
-Run the commands in order in the same [ModelArts](../../modelarts-guide.md) terminal.
+This classroom exercise trains for **2 epochs** using all six defect classes. Use the same [ModelArts terminal](../../modelarts-guide.md) throughout. Run each command block separately.
 
 ```bash
-cd /home/ma-user/work/aiteaching-en/day1/lab2
-source /usr/local/Ascend/ascend-toolkit/set_env.sh
+cd /home/ma-user/work/aiteaching-en/day1/lab2 && source /usr/local/Ascend/ascend-toolkit/set_env.sh
 ```
 
-## 2. Get the data
+**Resuming the lab?** If you already see `pcb_demo/demo.yaml` in this folder, go straight to **Step 4**. If you already have `LAB2.zip`, skip the download and run the extraction command in Step 2.
 
-If `LAB2.zip` is already in this folder, skip the download. Otherwise run this single command.
+## 2. Download and extract the data
+
+Download the course archive into `lab2/`.
 
 ```bash
 wget -c -q --show-progress -i download-url.txt -O LAB2.zip
 ```
 
-The OBS link in `download-url.txt` expires on **December 17, 2026, at 05:07:45 Beijing time**. If it has expired, ask the instructor for a new link or the data-only ZIP.
+The OBS link expires on **December 17, 2026, at 05:07:45 Beijing time**. If it expires, ask your instructor for an updated link or the data-only ZIP.
 
-Use [extract_data.py](extract_data.py) in place of `unzip`. The original archive also contains older copies of the code. This script skips them and leaves your source files untouched.
+Run [extract_data.py](extract_data.py) to extract the images, annotations and weights. It skips the older source code in the archive. If your instructor provided `LAB2-data.zip`, use `python extract_data.py LAB2-data.zip` for this step.
 
 ```bash
 python extract_data.py
 ```
 
-Check for **693 images**, **693 XML annotations** and **2 checkpoints**. The script places them in `bdd_ud/img/`, `bdd_ud/xml/` and `mindyolo-master/examples/finetune_car_detection/`. It reuses matching files on subsequent runs and stops if an existing file differs.
+Check for **693 images**, **693 XML annotations** and **2 checkpoints**.
 
-## 3. Prepare the data
+## 3. Prepare the six-class dataset
 
-Choose **one** block. Both start in `lab2/` and finish in `mindyolo-master/`.
-
-**Classroom demo (2 epochs, recommended).** The included [prepare_pcb.py](prepare_pcb.py) keeps all six defect classes and creates `pcb_demo/`. Expect 2,953 boxes across 554 training images, 69 validation images and 70 test images. If `pcb_demo/demo.yaml` already exists, skip the first command.
+Run [prepare_pcb.py](prepare_pcb.py) once from `lab2/`. This is the only preprocessing command for the classroom exercise.
 
 ```bash
-python ../console.py prepare_pcb.py --root .
-cd mindyolo-master
-CONFIG=../pcb_demo/demo.yaml
+python ../console.py prepare_pcb.py
 ```
 
-**Original training schedule (500 epochs).** The original [converter](bdd_ud/process_data.py) skips `mouse_bite` annotations. Use this option to reproduce the original workflow.
+When you see `Ready: 693 images, 2953 boxes, 6 classes`, continue to **Step 4**. The script has created `pcb_demo/demo.yaml` and split the images into 554 for training, 69 for validation and 70 for testing.
+
+## 4. Train for two epochs
+
+Enter the training folder. This command also works if you are already in `mindyolo-master/`.
 
 ```bash
-python -m pip install scikit-learn Pillow
-python ../console.py bdd_ud/process_data.py
-cd mindyolo-master
-CONFIG=configs/yolov8/yolov8n.yaml
+cd /home/ma-user/work/aiteaching-en/day1/lab2/mindyolo-master
 ```
 
-## 4. Train and validate
-
-Stay in `mindyolo-master/` and use the same terminal so it remembers your choice of `CONFIG`.
+Install the dependencies once per environment. If they are already installed, skip this command.
 
 ```bash
 python -m pip install -r requirements.txt
-python ../../console.py train.py --config "$CONFIG"
 ```
 
-Copy the checkpoint path printed after **SAVE** (`Saving model to`) and use it in place of the example path below.
+Start training with the configuration created in Step 3.
 
 ```bash
-CKPT="./runs/your-run/weights/your-model.ckpt"
-python ../../console.py test.py --config "$CONFIG" --device_target Ascend --weight "$CKPT"
+python ../../console.py train.py --config ../pcb_demo/demo.yaml
 ```
 
-Read the AP and AR rows together with their IoU thresholds. **EVAL** highlights timing information.
+Look for **TRAIN** and `Epoch 1/2`. When training finishes, copy the model path after **SAVE** (`Saving model to`) for epoch 2. The filename starts with `demo-2_` and ends in `.ckpt`.
 
-## Sharing a data-only ZIP
+## 5. Validate the checkpoint
 
-Instructors can create a separate archive from the original OBS download. Run this from `lab2/`. The original `LAB2.zip` stays intact.
+Stay in `mindyolo-master/`. Run the next command by itself. At the prompt, paste the checkpoint path from Step 4 and press Enter.
 
 ```bash
-python extract_data.py --data-zip LAB2-data.zip
+read -r -p "Paste the checkpoint path > " CKPT
 ```
 
-Students with this archive can skip the OBS download and run `python extract_data.py LAB2-data.zip` in step 2. The ZIP contains only images, XML annotations and pretrained weights.
+Run validation with the same two-epoch configuration.
 
-The MindYOLO source and configurations come from the course bundle (version `0.4.0-dev`). See the [MindYOLO license](mindyolo-master/LICENSE.md).
+```bash
+python ../../console.py test.py --config ../pcb_demo/demo.yaml --device_target Ascend --weight "$CKPT"
+```
+
+Read the AP and AR rows together with their IoU thresholds. **EVAL** highlights timing information. This completes the classroom exercise.
+
+---
+
+[Instructor notes and alternative training schedule](INSTRUCTOR.md) · [MindYOLO license](mindyolo-master/LICENSE.md)
