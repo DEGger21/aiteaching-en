@@ -60,6 +60,10 @@ aiteaching-en/
 
 Please refer to each lab's README for environment configuration, resource downloads, and execution commands.
 
+## Using AI Assistants with Huawei Cloud
+
+If you would like to use AI coding assistants while working on Huawei Cloud, there is no need to install CLI tools such as Claude Code or Codex directly on the remote server. Instead, you can run your AI assistant locally and provide it with your Huawei Cloud server's SSH connection address and private key (see Step 8 in the [ModelArts NPU Rental Guide](modelarts-guide.md)) to connect over SSH and work on the server directly from your local machine.
+
 ## License
 
 Copyright (c) 2026 AISS Group, Harbin Institute of Technology (HIT).

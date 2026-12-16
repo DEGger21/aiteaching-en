@@ -102,7 +102,7 @@ If `/home/ma-user/work/mindnlp` already exists and is installed at the commit ab
 
 ```bash
 cd /home/ma-user/work
-git clone https://gitcode.com/HIT1920/aiteaching-en.git
+git clone https://github.com/DEGger21/aiteaching-en.git
 cd /home/ma-user/work/aiteaching-en/day2/lab5
 ```
 

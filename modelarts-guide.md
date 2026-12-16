@@ -127,7 +127,7 @@ npu-smi info
 Check that `pwd` prints `/home/ma-user/work` and that `npu-smi info` lists an Ascend device. If you have not already cloned the English lab repository, run this command from the working directory.
 
 ```bash
-git clone https://gitcode.com/HIT1920/aiteaching-en.git
+git clone https://github.com/DEGger21/aiteaching-en.git
 ```
 
 Continue with [Day 1, Lab 1](day1/lab1/README.md).
@@ -137,3 +137,4 @@ Continue with [Day 1, Lab 1](day1/lab1/README.md).
 - **Continuing with Lab 1.** Keep the terminal open and check the time left before Auto Stop.
 - **Finished for now.** Save your files under `/home/ma-user/work`, select **Stop** for your instance and wait for **Stopped**. Closing the browser tab can leave the instance running.
 - **Before deleting an instance.** Back up any files you need. The console shows that EVS charges continue until the Notebook instance is deleted. Check with the organizer before deleting shared resources.
+- **Using AI Assistants**: There is no need to install AI CLI tools directly on the server—see [README "Using AI Assistants with Huawei Cloud"](README.md#using-ai-assistants-with-huawei-cloud) for connecting from your local machine via SSH.
