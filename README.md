@@ -19,6 +19,8 @@ All labs are conducted in the Ascend NPU Notebook environment provided by Huawei
 
 ### Day 1 · December 16, 2026
 
+[Day 1 overview and guide to console.py](day1/README.md)
+
 | Lab | Overview | Instructions |
 | --- | --- | --- |
 | Lab 1: Oracle Bone Script Recognition Based on Convolutional Neural Networks | Train and evaluate LeNet on the Oracle-MNIST dataset. | [Go to Lab 1](day1/lab1/README.md) |
@@ -45,6 +47,8 @@ aiteaching-en/
 │   ├── logos/                        # Organizer logos and attribution notes
 │   └── modelarts/                    # Screenshots for ModelArts setup steps
 ├── day1/                             # Day 1: 2026-12-16
+│   ├── README.md                     # Lab overview and terminal guide
+│   ├── console.py                    # Shared terminal display for the three labs
 │   ├── lab1/                         # Oracle bone script recognition
 │   ├── lab2/                         # PCB defect detection; assets downloaded via OBS
 │   └── lab3/                         # Sentiment classification; assets downloaded via OBS
@@ -55,18 +59,6 @@ aiteaching-en/
 ```
 
 Please refer to each lab's README for environment configuration, resource downloads, and execution commands.
-
-## Proxy Configuration
-
-Due to Huawei Cloud image restrictions, all labs in this training are run via web-based JupyterLab or Code Server. If you need a network proxy to deploy CLI tools on the server, you may refer to:
-
-```text
-https://gitcode.com/li-xingHIT/modelarts_ai_setting
-```
-
-for configuration instructions.
-
-Alternatively, you can run CLI tools in your local terminal and connect to the remote server over SSH for development.
 
 ## License
 

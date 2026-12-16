@@ -1,6 +1,6 @@
 # Lab 2: Industrial Printed Circuit Board (PCB) Defect Detection Based on YOLO
 
-[Back to Repository Home](../../README.md)
+[Day 1 Overview](../README.md) · [Repository Home](../../README.md)
 
 Train a YOLO model using MindSpore / MindYOLO to detect and localize surface defects on printed circuit boards (PCBs).
 
@@ -31,7 +31,7 @@ Choose **one** of the following blocks. Both start in `lab2/` and finish in `min
 **Classroom demo (2 epochs).** If your instructor provided `prepare_pcb.py`, place it in `day1/lab2/`. This version keeps all six defect classes.
 
 ```bash
-python ../run.py prepare_pcb.py --root .
+python ../console.py prepare_pcb.py --root .
 cd mindyolo-master
 CONFIG=../pcb_demo/demo.yaml
 ```
@@ -40,7 +40,7 @@ CONFIG=../pcb_demo/demo.yaml
 
 ```bash
 python -m pip install scikit-learn Pillow
-python ../run.py bdd_ud/process_data.py
+python ../console.py bdd_ud/process_data.py
 cd mindyolo-master
 CONFIG=configs/yolov8/yolov8n.yaml
 ```
@@ -51,14 +51,14 @@ Stay in `mindyolo-master/` and use the same terminal so it remembers your choice
 
 ```bash
 python -m pip install -r requirements.txt
-python ../../run.py train.py --config "$CONFIG"
+python ../../console.py train.py --config "$CONFIG"
 ```
 
 Copy the checkpoint path printed after **SAVE** (`Saving model to`) and use it in place of the example path below.
 
 ```bash
 CKPT="./runs/your-run/weights/your-model.ckpt"
-python ../../run.py test.py --config "$CONFIG" --device_target Ascend --weight "$CKPT"
+python ../../console.py test.py --config "$CONFIG" --device_target Ascend --weight "$CKPT"
 ```
 
 Read the AP and AR rows together with their IoU thresholds. **EVAL** highlights timing information.

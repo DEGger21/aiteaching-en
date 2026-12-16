@@ -137,4 +137,3 @@ Continue with [Day 1, Lab 1](day1/lab1/README.md).
 - **Continuing with Lab 1.** Keep the terminal open and check the time left before Auto Stop.
 - **Finished for now.** Save your files under `/home/ma-user/work`, select **Stop** for your instance and wait for **Stopped**. Closing the browser tab can leave the instance running.
 - **Before deleting an instance.** Back up any files you need. The console shows that EVS charges continue until the Notebook instance is deleted. Check with the organizer before deleting shared resources.
-- **Network Proxy**: If you need a proxy to deploy CLI tools on the server, refer to [README "Proxy Configuration"](README.md#proxy-configuration).

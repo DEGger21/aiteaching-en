@@ -1,6 +1,6 @@
 # Lab 3: Sentiment Classification Based on Recurrent Neural Networks
 
-[Back to Repository Home](../../README.md)
+[Day 1 Overview](../README.md) · [Repository Home](../../README.md)
 
 Build a MindSpore RNN / LSTM model with pretrained GloVe word embeddings to classify the sentiment of IMDB movie reviews.
 
@@ -29,7 +29,7 @@ This temporary signed link expires on **December 17, 2026, 05:07:04 (Beijing Tim
 Run the complete script directly from `lab3/`.
 
 ```bash
-python ../run.py devide_dataset_example.py
+python ../console.py devide_dataset_example.py
 ```
 
 The script loads both archives from its own folder and saves the word vectors and best checkpoint in `.mindspore_examples/`. Loading GloVe can take a few minutes.

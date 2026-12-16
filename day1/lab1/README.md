@@ -1,6 +1,6 @@
 # Lab 1: Oracle Bone Script Recognition Based on Convolutional Neural Networks
 
-[Back to Repository Home](../../README.md)
+[Day 1 Overview](../README.md) · [Repository Home](../../README.md)
 
 Train and evaluate a LeNet-based oracle bone script classifier on the Oracle-MNIST dataset using MindSpore.
 
@@ -21,7 +21,7 @@ The `oracle-mnist-master` folder already contains the training script and the Or
 
 ```bash
 cd oracle-mnist-master
-python ../../run.py train_mindspore.py
+python ../../console.py train_mindspore.py
 ```
 
 LeNet trains on Ascend device 0 for 15 epochs with a batch size of 64. The first step may take a while to compile.
