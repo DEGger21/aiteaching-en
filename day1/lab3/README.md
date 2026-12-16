@@ -9,7 +9,7 @@ Build a MindSpore RNN / LSTM model with pretrained GloVe word embeddings to clas
 The complete lab code, IMDB dataset, and GloVe word embeddings are provided via OBS. Run the following command in the lab server terminal to download the resource bundle:
 
 ```bash
-wget "https://day1-lab3.obs.cn-southwest-2.myhuaweicloud.com:443/LAB3.zip?AccessKeyId=HSTAUTZN5IMI6IV4IE70&Expires=1792832066&x-obs-security-token=hQljbi1lYXN0LTMBAAAFh0hTVEFVVFpONUlNSTZJVjRJRTcweR-0VgK3lur9gBtU5_DuIVJabSXtfkclZhDUoFuFDlfMD5-GDe326FtDhWlt6re-16Ki9NHR_tcKX77e4MN4pQ2mz02AYE5IGZao1F4NVh7CTOPfjWpAOGPoOn5Eo2yOexgfdzpEPPguBDW82wVs4BALDepXCG5B40kbIjCdhCBAoePpH1dXejIh1F-uQvPL7w9_rJi-EvbznNWtTHaurroomgrgK1Av1tv7pvOdTYnb8EMNmy7RmNXwYKJ3WvIIgAUlCP-3La0TyL7yNzaFgYIXyn_sAJE8IZi3Qo29DALadzaDjNfE6H0L74J4nJZ7dF3f8O7_ANMGbX1P13OAUqaUrauSXKXmJ8j4h5GxKv_t2sz9-Pl6hrZbOWfrb1LsMSKoVWA3vYIqS8CW38k2wWJ5vvS5IPlvSq-jbiZwKvLFibu2R1r_8Uj_o4LQm1Es8wC49vs2AzN_GRVAMLVeo1zltM_XCG25jnLUQ614e2um6gC7vxz7a0wcpjZMl9ognHR8xKeP2Mh0k-_UiYnf3gghr4lwjDApovvgADOK37EG7GtWx7fQDvC-hb0LLCMBrshJzn793C0IE-iaDl1iTmgpwAkCzpBgF0OU_bWm5w%3D%3D&Signature=pR7gvzUEOK9F4U0MBGxTFDwdfAI%3D" -O LAB3.zip
+wget "https://day1-lab3.obs.cn-southwest-2.myhuaweicloud.com:443/LAB3.zip?AccessKeyId=HSTAHIMOFU0A73N3N2VM&Expires=1797455224&x-obs-security-token=hQpjbi1zb3V0aC0xAQAABb1IU1RBSElNT0ZVMEE3M04zTjJWTYhLSWGSvDbkQ_DaFr0B3oJr5t95MaRNhu_xFwTYA7_mRumgJ2jEc9EfBNgUBiXcGF9DDFRwU63mzzUzvNpr2GiqNQk-wu-bywmi-CyObmwch6n4TgoxKlie_oLXtOvGepTY5PF4XOv3XD381sqMd3Qsy2o9y57Y0ykEr2Sr2k8XSqM1Tz3rC2ncZJx6fJTOcUKYEH_oIsD_vfzlTbi2yZiYGB_vVVW6gNsNHv6G-Re4LxDY9jVJeLIQoRlctOHydOybXbBueyf4Z1IXfVb3Wnacft3xpmbXiuu520x9permN0fJB0tdhTBEMJIU7Gp3avYj_hNdlyUsZT5f1AcT_FXxGOr2nbC8Ww0QLRAkppGM2Iivv5fmPU6jRKRQ1Xek0sPTrjmjIoaUPgS2hjQWBZ_MD7byW9k15zzPHpu2pxQRChr7igs3t7oWERTaxcBccjV53x7-0xSUSkvQ9wteDugeggqeXENupeGFhcqFQHlkMn8yLHYf0CNR9kAFp6DUol-o9VmgGz8L4Y7MHTKH3DoDgDie749fdhcVqUsginNQgx1KbHneFo5bZqmBaOJf1C1olVBSid5XA12rQ4D1VBR4NjT89KMgw5QFcHUNwIWC&Signature=6IsD9KrZQsAibQAMDaAi5azQ5/4%3D" -O LAB3.zip
 ```
 
 Unzip after downloading:
@@ -18,7 +18,7 @@ Unzip after downloading:
 unzip LAB3.zip
 ```
 
-This is a temporary signed download link whose encoded expiration time is **October 24, 2026, 16:54:26 (Beijing Time)**. Please refresh the signed link if it has expired.
+This temporary signed link expires on **December 17, 2026, 05:07:04 (Beijing Time)**. If it has expired, ask the instructor for a new link.
 
 ## 2. Organize the Lab Directory
 
