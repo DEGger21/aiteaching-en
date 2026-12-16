@@ -9,7 +9,7 @@ Open each lab guide in order. Its first command takes you to the correct folder 
 | Lab | What you will do | What to check |
 | --- | --- | --- |
 | [1 · Oracle bone script recognition](lab1/README.md) | Train a LeNet convolutional network on the Oracle-MNIST images included in the repository. | Compare batch loss during training with test accuracy after each epoch. |
-| [2 · PCB defect detection](lab2/README.md) | Use the included MindYOLO code to detect defects on printed circuit boards. The lab guide explains how to extract only the data and weights from the OBS archive. | Save the checkpoint path, then validate the model and read average precision (AP) and average recall (AR). |
+| [2 · PCB defect detection](lab2/README.md) | Run `bash run_lab2.sh` from `lab2/` to prepare the data, train YOLOv8 and validate after each epoch. | Compare validation mAP and recall. The best checkpoint is saved automatically. |
 | [3 · Movie review sentiment](lab3/README.md) | Use GloVe word vectors and a bidirectional LSTM to classify IMDB reviews as positive or negative. | Compare validation loss across epochs and check the prediction for “This film is terrible” after the best checkpoint is loaded. |
 
 ## What does `console.py` do?
@@ -27,8 +27,10 @@ Here, `../console.py` points to the shared display one folder above `lab3/`. The
 
 ## Reading the output
 
-- **TRAIN** shows the epoch, step and loss. **VALID** shows validation loss and accuracy in Lab 3.
-- **EVAL** highlights evaluation output in Labs 1 and 2. **SAVE** marks the checkpoint path to copy in Lab 2.
-- **RESULT** highlights the final prediction in Lab 3. **DONE** shows elapsed time. If the script fails, **STOPPED** shows its exit code. Check the preceding messages for the cause.
+- **Lab 1** shows batch progress, mean training loss and test accuracy. The summary reports correct and incorrect predictions and the best epoch.
+- **Lab 2** reports training loss and validation scores for each epoch. **BEST** identifies the checkpoint with the highest validation mAP50–95.
+- **Lab 3** shows training and validation separately. **RESULT** highlights the predicted sentiment.
+
+In Labs 1 and 2, press **Ctrl+C** after an evaluation to see a summary of completed epochs. **DONE** marks a normal finish. If a script fails, **STOPPED** shows its exit code. Check the preceding messages for the cause.
 
 To disable colors, set `NO_COLOR=1` before the command. To see the original output, omit the path to `console.py`. For example, from `lab3/` you can run `python devide_dataset_example.py` directly.

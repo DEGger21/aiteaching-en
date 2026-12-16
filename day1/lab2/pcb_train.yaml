@@ -1,0 +1,13 @@
+# Inherit the course YOLOv8n schedule (500 epochs, stages of 490 and 10)
+# and its original optimizer, augmentation and warm-up settings.
+__BASE__:
+  - mindyolo-master/configs/yolov8/yolov8n.yaml
+
+run_eval: True
+log_interval: 1
+data:
+  nc: 6
+  names: [missing_hole, open_circuit, short, spur, spurious_copper, mouse_bite]
+  train_set: ../pcb_demo/train.txt
+  val_set: ../pcb_demo/val.txt
+  test_set: ../pcb_demo/test.txt

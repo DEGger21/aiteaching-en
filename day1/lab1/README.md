@@ -28,7 +28,11 @@ LeNet trains on Ascend device 0 for 15 epochs with a batch size of 64. The first
 
 ## 3. Check Results
 
-**TRAIN** shows the current epoch, step and batch loss. **EVAL** reports test accuracy after each epoch. Wait for `model.fit completed` and **DONE**.
+**TRAIN** shows the current epoch, step, batch loss and running mean loss. **EVAL** shows test accuracy and the change from the previous epoch in percentage points (pp). Watch how test accuracy changes as mean training loss falls.
+
+After `model.fit completed`, the summary shows how many test images were classified correctly, how many were missed and which epoch had the highest test accuracy. **CHANGE** compares the first and last evaluated epochs. **DONE** shows elapsed time.
+
+For a short demonstration, press **Ctrl+C** after an **EVAL** line. The summary uses completed evaluations only.
 
 ## ModelArts Environment
 

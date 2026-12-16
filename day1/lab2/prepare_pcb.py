@@ -1,7 +1,7 @@
 """Prepare the six-class classroom demo after running extract_data.py.
 
 Run from day1/lab2. The original images and annotations stay under bdd_ud/.
-The demo writes its own labels, split lists and training configuration to pcb_demo/.
+The demo writes its own labels, split lists and validation annotations to pcb_demo/.
 """
 import argparse
 from collections import Counter
@@ -82,14 +82,10 @@ def main():
     if len(files) != 693:
         raise SystemExit(f"Expected 693 XML files, found {len(files)}. Check the course archive.")
     if dest.exists() or dest.is_symlink():
-        raise SystemExit(f"{dest} already exists. Reuse its demo.yaml or choose a fresh extraction.")
+        raise SystemExit(f"{dest} already exists. Use bash run_lab2.sh to train on the existing dataset.")
     random.Random(0).shuffle(files)
     # 80/10/10 rounded as in the lab. Sorting before shuffling makes the split reproducible.
     splits = {"train": files[:554], "val": files[554:623], "test": files[623:]}
-    config = {"__BASE__": [str(base)], "epochs": 2, "log_interval": 5,
-              "optimizer": {"warmup_epochs": 1, "min_warmup_step": 0},
-              "data": {"nc": 6, "names": NAMES, "train_transforms": {"stage_epochs": [1, 1]},
-                       **{k + "_set": str(dest / (k + ".txt")) for k in splits}}}
     with tempfile.TemporaryDirectory(dir=root, prefix=".pcb-") as tmp:
         out = Path(tmp) / "pcb_demo"
         (out / "annotations").mkdir(parents=True)
@@ -98,14 +94,11 @@ def main():
             counts.update(write_split(out, dest, data, name, group))
         if set(counts) != set(range(6)) or sum(counts.values()) != 2953:
             raise SystemExit(f"Unexpected annotation totals: {counts}. Inspect the source XML files.")
-        # JSON syntax is valid YAML and keeps this preprocessing step dependency-free.
-        (out / "demo.yaml").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         out.rename(dest)
     for i, label in enumerate(NAMES):
         print(f"{i}  {label:17} {counts[i]:4} boxes")
     print("Ready: 693 images, 2953 boxes, 6 classes")
-    print(f"Next: cd {project}")
-    print("python ../../console.py train.py --config ../pcb_demo/demo.yaml")
+    print(f"Prepared dataset: {dest}")
 
 
 if __name__ == "__main__":
