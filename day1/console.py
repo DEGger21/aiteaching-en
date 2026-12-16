@@ -1,14 +1,17 @@
 """Run a Day 1 script with a classroom-friendly terminal display."""
 
 import argparse
+import ast
 from dataclasses import dataclass, field
 import math
 import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
+import threading
 import time
 from typing import Optional
 
@@ -16,7 +19,7 @@ from typing import Optional
 LABS = {
     1: ("Oracle bone recognition", "LeNet  /  Oracle-MNIST"),
     2: ("PCB defect detection", "MindYOLO  /  YOLOv8"),
-    3: ("Movie review sentiment", "LSTM  /  IMDB"),
+    3: ("Movie review sentiment", "Bidirectional LSTM  /  IMDB"),
 }
 SCRIPTS = {
     "train_mindspore.py": 1,
@@ -31,6 +34,9 @@ class Epoch:
     losses: dict = field(default_factory=dict)
     steps: int = 0
     accuracy: Optional[float] = None
+    # Lab 3 reports running means, not individual batch losses.
+    train_loss: Optional[float] = None
+    valid_loss: Optional[float] = None
     ap: Optional[float] = None
     ap50: Optional[float] = None
     recall: Optional[float] = None
@@ -56,7 +62,8 @@ class Display:
         self.lab = lab
         self.live = sys.stdout.isatty() and os.getenv("TERM") != "dumb"
         self.color = self.live and "NO_COLOR" not in os.environ
-        self.width = min(shutil.get_terminal_size().columns - 1, 88)
+        # Some ModelArts pseudo-terminals report zero columns on startup.
+        self.width = min((shutil.get_terminal_size().columns or 80) - 1, 88)
         self.utf8 = (sys.stdout.encoding or "").lower() == "utf-8"
         self.rule = ("─" if self.utf8 else "-") * self.width
         self.pending = None
@@ -68,6 +75,8 @@ class Display:
         self.checkpoint = self.best_checkpoint = None
         self.started = time.monotonic()
         self.in_config = False
+        self.loading = self.review = self.prediction = None
+        self.numpy_warning = False
 
     def paint(self, text, style):
         return f"\033[{style}m{text}\033[0m" if self.color and text else text
@@ -76,8 +85,35 @@ class Display:
         title, model = LABS[self.lab]
         print(self.paint(self.rule, "36"))
         print(self.paint(f"  DAY 1  /  LAB {self.lab:02}", "1;36"), self.paint(title, "1"), sep="    ")
-        print(self.paint(f"  {model}    {script}", "2"))
+        print(self.paint(f"  {model}    {Path(script).name}", "2"))
         print(self.paint(self.rule, "36"), flush=True)
+        if self.lab == 3:
+            self.sentiment_setup(Path(script))
+
+    def read_output(self, stream):
+        # Keep the terminal responsive during the silent IMDB and GloVe loads.
+        if self.lab != 3 or not self.live:
+            for line in stream:
+                self.show(line.rstrip("\n"))
+            return
+        stopped = threading.Event()
+        output = threading.Lock()
+
+        def tick():
+            while not stopped.wait(1):
+                with output:
+                    if self.loading:
+                        self.loading_status()
+
+        timer = threading.Thread(target=tick, daemon=True)
+        timer.start()
+        try:
+            for line in stream:
+                with output:
+                    self.show(line.rstrip("\n"))
+        finally:
+            stopped.set()
+            timer.join()
 
     def write(self, text, label="", style="36", row=None):
         prefix = f"  {label:<7}  " if label else ""
@@ -150,7 +186,9 @@ class Display:
                 self.write(f"mAP50-95 vs previous epoch{delta}", "CHANGE")
 
     def report(self, interrupted=False):
-        if not self.history or self.lab == 3:
+        if self.lab == 3:
+            return self.sentiment_report(interrupted)
+        if not self.history:
             return
         # Do not mix a partially trained epoch with the previous validation result.
         rows = [(i, e) for i, e in self.history.items() if not interrupted or e.evaluated]
@@ -346,24 +384,125 @@ class Display:
             return self.write(message, "RESULT", "32")
         self.write(self.paint(line, "2") if message != line else line)
 
+    def sentiment_setup(self, script):
+        # Read the example's literals without importing it or starting training twice.
+        try:
+            tree = ast.parse(script.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, SyntaxError):
+            return  # Let the child show its own error.
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+                    and node.targets[0].id == "num_epochs" and isinstance(node.value, ast.Constant)
+                    and isinstance(node.value.value, int)):
+                self.epochs = node.value.value
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                    and node.func.id == "predict_sentiment" and len(node.args) == 3
+                    and isinstance(node.args[2], ast.Constant) and isinstance(node.args[2].value, str)):
+                self.review = node.args[2].value
+        self.loading_status("Reading IMDB movie reviews")
+
+    def loading_status(self, message=None, *, delay=False):
+        if message is not None:
+            self.loading = message
+            self.load_start = time.monotonic()
+            if delay:
+                return
+        elapsed = int(time.monotonic() - self.load_start)
+        clock = f"    {elapsed // 60:02d}:{elapsed % 60:02d}" if self.live else ""
+        if message is not None or len(self.loading + clock) + 11 <= self.width:
+            self.write(self.loading + clock, "LOAD", row=self.loading)
+
     def sentiment(self, line):
         if re.fullmatch(r"len \d+", line):
-            return self.write(f"IMDB  /  {int(line.split()[1]):,} training reviews", "DATA")
+            self.write(f"IMDB    {int(line.split()[1]):,} labeled reviews before splitting", "DATA")
+            return self.loading_status("Preparing IMDB datasets")
         if line == "glove_before":
-            return self.write("Loading GloVe word vectors (glove_before)", "DATA")
-        # tqdm writes an empty bar before the epoch and metrics become available.
-        bar = re.fullmatch(r"(?:Epoch (\d+):)?\s*\d+%\|[^|]*\|\s*(\d+)/(\d+) \[(.*)\]\s*", line)
+            return self.loading_status("Loading GloVe and preparing the LSTM")
+        if self.live and "UserWarning: The value of the smallest subnormal for" in line:
+            if not self.numpy_warning:
+                self.write("NumPy reports the smallest subnormal values as zero.", "WARN", "33")
+                self.numpy_warning = True
+            return
+        if self.numpy_warning and line.strip() in ("setattr(self, word, getattr(machar, word).flat[0])",
+                                                   "return self._float_to_str(self.smallest_subnormal)"):
+            return
+        bar = re.fullmatch(r"\.*(?:Epoch (\d+):)?\s*\d+%\|[^|]*\|\s*(\d+)/(\d+) \[(.*)\][.\s]*", line)
         if bar and int(bar[3]):
-            epoch, step, total, details = bar.groups()
-            if epoch and "loss=" in details:
-                label = "VALID" if "acc=" in details else "TRAIN"
-                metrics = "  ".join(re.findall(r"(?:acc|loss)=[^, ]+", details))
-                return self.progress(label, epoch, step, total, metrics)
+            raw_epoch, step, total, details = bar.groups()
+            if raw_epoch is None:
+                # The initial, unnamed bar arrives before the first batch. Only
+                # show the wait if the batch takes longer than one timer tick.
+                last = self.history.get(self.current)
+                phase = "validation" if last and not last.evaluated else "training"
+                self.loading_status(f"Waiting for the first {phase} batch", delay=True)
+                return
             if step == "0":
                 return
+            index = int(raw_epoch) + 1
+            heading = f"{index}/{self.epochs}" if self.epochs else str(index)
+            stats = self.epoch(index)
+            self.loading = None
+            values = dict(re.findall(r"(loss|acc)=([^, ]+)", details))
+            try:
+                loss = float(values["loss"])
+                accuracy = float(values["acc"]) if "acc" in values else None
+            except (KeyError, ValueError):
+                return self.write(line)
+            valid = accuracy is not None
+            label = "VALID" if valid else "TRAIN"
+            # set_postfix refreshes the old step before tqdm advances it.
+            if self.last_progress and self.last_progress[:4] == (label, heading, step, total):
+                return
+            text = f"loss {loss:.3f}"
+            if valid:
+                text += f"  acc {accuracy:.1%}"
+            eta = re.search(r"<(\d\d:\d\d),", details)
+            if eta and 10 <= int(step) < int(total) and self.width >= (80 if valid else 69):
+                text += f"  ETA {eta[1]}"
+            self.progress(label, heading, step, total, text)
+            # tqdm closes each bar with the mean for the entire pass. Repeated
+            # updates and partial averages must not contribute to the summary.
+            if step == total:
+                if not valid:
+                    stats.train_loss = loss
+                elif not stats.evaluated:
+                    stats.valid_loss, stats.accuracy, stats.evaluated = loss, accuracy, True
+                    previous = self.history.get(index - 1)
+                    delta = ""
+                    if previous and previous.evaluated:
+                        delta = f"    {100 * (accuracy - previous.accuracy):+.1f} pp"
+                    self.highlight("EPOCH", f"{heading}    Validation accuracy {accuracy:.1%}{delta}")
+            return
         if line in ("Positive", "Negative"):
-            return self.write(f"Predicted sentiment  /  {line}", "RESULT", "32")
+            self.loading = None
+            self.prediction = line
+            return
         self.write(line)
+
+    def sentiment_report(self, interrupted):
+        rows = [(i, e) for i, e in self.history.items() if e.evaluated]
+        if rows:
+            self.headline("LAB 03  /  VALIDATION RESULTS")
+            self.write("  Epoch    Train loss    Valid loss    Valid accuracy")
+            for index, stats in rows:
+                train = f"{stats.train_loss:.3f}" if stats.train_loss is not None else "n/a"
+                self.write(f"  {index:<5}    {train:>10}    {stats.valid_loss:>10.3f}    {stats.accuracy:>14.1%}")
+            # The script saves by loss. tqdm rounds the values, so displayed
+            # ties cannot tell us which checkpoint was actually selected.
+            losses = [e.valid_loss for _, e in rows if math.isfinite(e.valid_loss)]
+            if losses:
+                lowest = min(losses)
+                best = [str(i) for i, e in rows if e.valid_loss == lowest]
+                label = "Epoch " + best[0] if len(best) == 1 else "Displayed tie at epochs " + ", ".join(best)
+                self.highlight("BEST", f"{label}    Lowest validation loss {lowest:.3f}")
+        elif interrupted:
+            self.write("Stopped before the first validation finished.", "CHECK", "33")
+        if self.prediction:
+            self.write(".mindspore_examples/sentiment-analysis.ckpt", "WEIGHTS")
+            self.headline("LAB 03  /  MOVIE REVIEW")
+            if self.review:
+                self.write(f'"{self.review}"', "REVIEW")
+            self.highlight("RESULT", self.prediction)
 
     def show(self, line):
         if not line.strip():
@@ -373,6 +512,10 @@ class Display:
         if self.lab in (1, 2) and self.live and "The first epoch will be compiled" in line:
             return self.write("Compiling the training graph. The first step can take several minutes.", "BUILD")
         if "[WARNING]" in line:
+            if self.lab == 3 and self.live:
+                notice = re.search(r"(Dataset is shuffled before split\.|Set jit level to .*)$", line)
+                if notice:
+                    return self.write(notice[1], "WARN", "33")
             return self.write(self.paint(line, "33"))
         if re.search(r"\[(?:ERROR|CRITICAL)\]|^Traceback ", line):
             return self.write(self.paint(line, "1;31"))
@@ -402,20 +545,38 @@ def main():
         parser.error("Expected one of: " + ", ".join(SCRIPTS))
 
     display = Display(SCRIPTS[args.script.name])
-    display.start(args.script.name)
+    display.start(args.script)
     start = time.monotonic()
     # Keep the original interpreter, working directory, arguments and file logs.
     # Universal newlines also split the carriage returns emitted by tqdm.
     command = [sys.executable, "-u", str(args.script), *args.args]
+    # On Ascend, stopping the IMDB data workers can terminate their process
+    # group. Keep the console alive long enough to print the last validation.
+    separate_group = display.lab == 3 and os.name == "posix"
     with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                          text=True, errors="replace") as child:
+                          text=True, errors="replace", start_new_session=separate_group) as child:
+        def stop_workers(signum, _frame):
+            try:
+                os.killpg(child.pid, signum)
+            except ProcessLookupError:
+                pass
+
+        handlers = {}
+        if separate_group:
+            for sig in (signal.SIGHUP, signal.SIGTERM):
+                handlers[sig] = signal.signal(sig, stop_workers)
         try:
-            for line in child.stdout:
-                display.show(line.rstrip("\n"))
+            display.read_output(child.stdout)
             code = child.wait()
         except KeyboardInterrupt:
-            child.terminate()
+            if separate_group:
+                stop_workers(signal.SIGTERM, None)
+            else:
+                child.terminate()
             code = 130
+        finally:
+            for sig, handler in handlers.items():
+                signal.signal(sig, handler)
     code = 128 - code if code < 0 else code
     display.finish(code, int(time.monotonic() - start))
     return code

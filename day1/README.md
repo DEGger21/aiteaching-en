@@ -29,8 +29,8 @@ Here, `../console.py` points to the shared display one folder above `lab3/`. The
 
 - **Lab 1** shows batch progress, mean training loss and test accuracy. The summary reports correct and incorrect predictions and the best epoch.
 - **Lab 2** reports training loss and validation scores for each epoch. **BEST** identifies the checkpoint with the highest validation mAP50–95.
-- **Lab 3** shows training and validation separately. **RESULT** highlights the predicted sentiment.
+- **Lab 3** shows the loading time, compares training loss, validation loss and accuracy across epochs, and displays the review with its predicted sentiment. The model uses the checkpoint with the lowest validation loss.
 
-In Labs 1 and 2, press **Ctrl+C** after an evaluation to see a summary of completed epochs. **DONE** marks a normal finish. If a script fails, **STOPPED** shows its exit code. Check the preceding messages for the cause.
+In any lab, press **Ctrl+C** after an evaluation to see a summary of completed epochs. Let Lab 3 finish to see the example prediction. **DONE** marks a normal finish. If a script fails, **STOPPED** shows its exit code. Check the preceding messages for the cause.
 
 To disable colors, set `NO_COLOR=1` before the command. To see the original output, omit the path to `console.py`. For example, from `lab3/` you can run `python devide_dataset_example.py` directly.

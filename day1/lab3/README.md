@@ -32,8 +32,16 @@ Run the complete script directly from `lab3/`.
 python ../console.py devide_dataset_example.py
 ```
 
-The script loads both archives from its own folder and saves the word vectors and best checkpoint in `.mindspore_examples/`. Loading GloVe can take a few minutes.
+The script loads both archives from its own folder and saves the word vectors and best checkpoint in `.mindspore_examples/`. The **LOAD** timer shows how long the current stage has taken. Reading IMDB, loading GloVe and preparing the first batch can take several minutes.
 
 ## 4. Check Results
 
-For each epoch, **TRAIN** shows training loss and **VALID** shows validation loss and accuracy. The script reloads the checkpoint with the lowest validation loss and prints the predicted sentiment for “This film is terrible” under **RESULT**.
+| Terminal label | What to look for |
+| --- | --- |
+| **TRAIN** | Follow the batch progress and running mean loss in epochs 1 and 2. |
+| **VALID** | Compare mean loss and accuracy on the validation split. |
+| **EPOCH** | See accuracy after each validation and the change from the previous epoch in percentage points (pp). |
+| **BEST** | Find the lowest validation loss in the summary table. The script uses that loss to select the checkpoint. Rounded values can appear tied. |
+| **REVIEW** and **RESULT** | Read “This film is terrible” and the label predicted by the reloaded model, either **Positive** or **Negative**. |
+
+For a short demonstration, press **Ctrl+C** after an **EPOCH** line to summarize completed validations. Let both epochs finish to see the example prediction.

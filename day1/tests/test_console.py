@@ -2,6 +2,7 @@
 
 from contextlib import redirect_stdout
 from io import StringIO
+from pathlib import Path
 import unittest
 
 from day1.console import Display
@@ -10,6 +11,8 @@ from day1.console import Display
 def summary(lab, lines, code=0):
     with redirect_stdout(StringIO()):
         display = Display(lab)
+        if lab == 3:
+            display.start(Path(__file__).resolve().parents[1] / "lab3/devide_dataset_example.py")
         for line in lines:
             display.show(line)
     with redirect_stdout(StringIO()) as output:
@@ -60,3 +63,36 @@ class ClassroomResults(unittest.TestCase):
         ])
         self.assertIn("No boxes after NMS", result)
         self.assertNotIn("mAP50-95 0", result)
+
+    def test_sentiment_uses_final_means_and_selects_by_loss(self):
+        result = summary(3, [
+            "Epoch 0: 100%|#########9| 272/273 [03:59<00:01, 1.2it/s, loss=0.742]",
+            "Epoch 0: 100%|##########| 273/273 [04:00<00:00, 1.2it/s, loss=0.73]",
+            "Epoch 0: 100%|##########| 117/117 [00:08<00:00, 14it/s, acc=0.7, loss=0.58]",
+            "Epoch 1: 100%|##########| 273/273 [03:40<00:00, 1.2it/s, loss=0.524]",
+            "Epoch 1: 100%|##########| 117/117 [00:08<00:00, 14it/s, loss=0.61, acc=0.725]",
+            "Negative",
+        ])
+        self.assertIn("Epoch 1    Lowest validation loss 0.580", result)
+        self.assertIn("0.730", result)
+        self.assertNotIn("0.742", result)
+        self.assertIn("72.5%", result)
+        self.assertIn('"This film is terrible"', result)
+        self.assertIn("Negative", result)
+
+    def test_sentiment_partial_validation_is_excluded(self):
+        result = summary(3, [
+            "Epoch 0: 100%|##########| 117/117 [00:08<00:00, 14it/s, acc=0.5, loss=0.694]",
+            "Epoch 1:  50%|#####     | 58/117 [00:04<00:04, 14it/s, acc=0.8, loss=0.352]",
+        ], code=130)
+        self.assertIn("50.0%", result)
+        self.assertNotIn("80.0%", result)
+        self.assertNotIn("WEIGHTS", result)
+        self.assertNotIn("REVIEW", result)
+
+    def test_sentiment_does_not_guess_winner_from_a_rounded_tie(self):
+        result = summary(3, [
+            f"Epoch {i}: 100%|##########| 117/117 [00:09<00:00, 13it/s, acc=0.5, loss=0.693]"
+            for i in (0, 1)
+        ])
+        self.assertIn("Displayed tie at epochs 1, 2", result)
