@@ -7,7 +7,7 @@ Use the default MindSpore terminal and run one lab at a time on the Ascend NPU. 
 | Lab | Data and initial weights | Training schedule | What to compare |
 | --- | --- | --- | --- |
 | [4 · Cartoon avatars](lab4/README.md) | Download 70,171 face images from MindSpore. | 10 epochs | Compare early and late image grids alongside both loss curves. |
-| [5 · German to English](lab5/README.md) | The repository includes the Multi30K sentence pairs. | 10 epochs | Compare validation losses, the model translation and the reference sentence. |
+| [5 · German to English](lab5/README.md) | The repository includes the Multi30K sentence pairs. | 7 epochs | Compare validation losses, the model translation and the reference sentence. |
 | [6 · Dialogue fine-tuning](lab6/README.md) | Extract the included dialogue data and adapter. Download the DeepSeek base model from ModelScope. | 3 epochs | Compare the logged losses and read the model's reply to a question in Chinese. |
 
 ## Data preparation

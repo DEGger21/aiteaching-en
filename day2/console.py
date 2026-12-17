@@ -217,10 +217,14 @@ class Console:
             self.rows[self.epoch] = (self.train_loss, value)
             self.write("EPOCH", f"{heading}    Train {self.train_loss:.2f}    Validation {value:.2f}{change}", "32")
             self.train_loss = None
-            if self.epoch == self.epochs:
-                self.wait("Reloading the best checkpoint and translating")
 
     def translation(self, line):
+        if line == "[inference] PyNative":
+            return self.wait("Loading transformer.ckpt and translating in PyNative mode")
+        bleu = re.fullmatch(r"\[bleu\] (\d+)/(\d+) translated in ([\d.]+s)", line)
+        if bleu:
+            return self.progress("TEST", int(bleu[1]), int(bleu[2]),
+                                 f"sentences translated    {bleu[3]}")
         if line.startswith(("src_idx.shape:", "src_len.shape:", "trg_idx.shape:")):
             if line.startswith("src_idx.shape:"):
                 self.write("BATCH", "Source tokens    " + line.split(":", 1)[1])

@@ -1,5 +1,7 @@
+import argparse
 import os
 import re
+import time
 from collections import Counter, OrderedDict
 import mindspore
 from mindspore_transformer import *
@@ -286,40 +288,33 @@ def calculate_bleu(dataset, max_len=50):
     trgs = []
     pred_trgs = []
 
-    for data in dataset[:10]:
+    samples = dataset[:10]
+    started = time.perf_counter()
+    for i, data in enumerate(samples, 1):
         src = data[0]
         trg = data[1]
 
         pred_trg = inference(src, max_len)
         pred_trgs.append(pred_trg)
         trgs.append([trg])
+        print(f"[bleu] {i}/{len(samples)} translated in {time.perf_counter() - started:.1f}s", flush=True)
 
     return corpus_bleu(trgs, pred_trgs)
 
 
 if __name__ == "__main__":
-    url = "https://modelscope.cn/api/v1/datasets/SelinaRR/Multi30K/repo?Revision=master&FilePath=Multi30K.zip"
+    parser = argparse.ArgumentParser(description="Train and evaluate the German-to-English Transformer.")
+    parser.add_argument("--eval-only", action="store_true",
+                        help="Translate and score the saved checkpoint without training.")
+    args = parser.parse_args()
+    ckpt_file_name = './transformer.ckpt'
+    if args.eval_only and not os.path.isfile(ckpt_file_name):
+        parser.error("No transformer.ckpt in this folder. Train Lab 5 first.")
 
-    # download(url, './', kind='zip', replace=True)    # Download dataset
-
-    datasets_path = './Multi30K/'
-    train_path = datasets_path + 'train/'
-    valid_path = datasets_path + 'valid/'
-    test_path = datasets_path + 'test/'
-
-
-    train_dataset, valid_dataset, test_dataset = Multi30K(train_path), Multi30K(valid_path), Multi30K(test_path)
-
+    # The saved weights use token IDs rebuilt from the original training files.
+    train_dataset = Multi30K('./Multi30K/train/')
+    test_dataset = Multi30K('./Multi30K/test/')
     de_vocab, en_vocab = build_vocab(train_dataset)
-
-    train_iterator = Iterator(train_dataset, de_vocab, en_vocab, batch_size=128, max_len=32, drop_reminder=True)
-    valid_iterator = Iterator(valid_dataset, de_vocab, en_vocab, batch_size=128, max_len=32, drop_reminder=False)
-    test_iterator = Iterator(test_dataset, de_vocab, en_vocab, batch_size=1, max_len=32, drop_reminder=False)
-
-    for src_idx, src_len, trg_idx in train_iterator():
-        print(
-            f'src_idx.shape:{src_idx.shape}\n{src_idx}\nsrc_len.shape:{src_len.shape}\n{src_len}\ntrg_idx.shape:{trg_idx.shape}\n{trg_idx}')
-        break
 
     # Define hyperparameters and instantiate the model
     src_vocab_size = len(de_vocab)
@@ -332,30 +327,40 @@ if __name__ == "__main__":
     n_layers = 6
     n_heads = 8
 
-    encoder = Encoder(src_vocab_size, d_model, n_heads, d_ff, n_layers, dropout_p=0.1)
-    decoder = Decoder(trg_vocab_size, d_model, n_heads, d_ff, n_layers, dropout_p=0.1)
-    model = Transformer(encoder, decoder)
+    if not args.eval_only:
+        valid_dataset = Multi30K('./Multi30K/valid/')
+        train_iterator = Iterator(train_dataset, de_vocab, en_vocab, batch_size=128, max_len=32, drop_reminder=True)
+        valid_iterator = Iterator(valid_dataset, de_vocab, en_vocab, batch_size=128, max_len=32, drop_reminder=False)
 
-    example_idx = 0
+        for src_idx, src_len, trg_idx in train_iterator():
+            print(
+                f'src_idx.shape:{src_idx.shape}\n{src_idx}\nsrc_len.shape:{src_len.shape}\n{src_len}\ntrg_idx.shape:{trg_idx.shape}\n{trg_idx}')
+            break
 
-    # Model training
-    loss_fn = nn.CrossEntropyLoss(ignore_index=trg_pad_idx)
-    optimizer = nn.Adam(model.trainable_params(), learning_rate=0.0001)
-    grad_fn = mindspore.value_and_grad(forward, None, optimizer.parameters)
+        encoder = Encoder(src_vocab_size, d_model, n_heads, d_ff, n_layers, dropout_p=0.1)
+        decoder = Decoder(trg_vocab_size, d_model, n_heads, d_ff, n_layers, dropout_p=0.1)
+        model = Transformer(encoder, decoder)
 
-    num_epochs = 10
-    best_valid_loss = float('inf')
-    ckpt_file_name = './transformer.ckpt'
+        # Model training
+        loss_fn = nn.CrossEntropyLoss(ignore_index=trg_pad_idx)
+        optimizer = nn.Adam(model.trainable_params(), learning_rate=0.0001)
+        grad_fn = mindspore.value_and_grad(forward, None, optimizer.parameters)
 
-    for i in range(num_epochs):
-        train_loss = train(train_iterator, i)
-        valid_loss = evaluate(valid_iterator)
+        num_epochs = 7
+        best_valid_loss = float('inf')
 
-        if valid_loss < best_valid_loss:
-            best_valid_loss = valid_loss
-            save_checkpoint(model, ckpt_file_name)
+        for i in range(num_epochs):
+            train_loss = train(train_iterator, i)
+            valid_loss = evaluate(valid_iterator)
 
-    # Model inference
+            if valid_loss < best_valid_loss:
+                best_valid_loss = valid_loss
+                save_checkpoint(model, ckpt_file_name)
+
+    # Each generated token changes the decoder input length. Use PyNative
+    # for inference to avoid compiling a new graph for every prefix length.
+    print("[inference] PyNative", flush=True)
+    context.set_context(mode=context.PYNATIVE_MODE)
     encoder = Encoder(src_vocab_size, d_model, n_heads, d_ff, n_layers, dropout_p=0.1)
     decoder = Decoder(trg_vocab_size, d_model, n_heads, d_ff, n_layers, dropout_p=0.1)
     new_model = Transformer(encoder, decoder)
