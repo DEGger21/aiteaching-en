@@ -1,0 +1,17 @@
+# Generated on the teaching server
+*.log
+*.ckpt
+*.ckpt.*
+aclinit.json
+fusion_result.json
+rank_*/
+kernel_meta/
+graphs/
+lab4/faces/
+lab4/outputs/
+lab4/dcgan.gif
+lab6/model/
+lab6/dataset/
+lab6/huanhuan.json
+lab6/peftmodel_0/
+lab6/output/

@@ -91,7 +91,7 @@ def main(argv=None):
     from mindspore_transformer import Decoder, Encoder, Transformer
     from mindspore_transformer_application_npu import Multi30K, build_vocab
 
-    ms.set_device("Ascend")
+    # set_context selects Ascend on both the course image (2.4) and 2.5.
     ms.set_context(
         mode=ms.PYNATIVE_MODE if args.mode == "pynative" else ms.GRAPH_MODE
     )

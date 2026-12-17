@@ -29,6 +29,8 @@ All labs are conducted in the Ascend NPU Notebook environment provided by Huawei
 
 ### Day 2 · December 17, 2026
 
+[Day 2 data preparation and terminal guide](day2/README.md)
+
 | Lab | Overview | Instructions |
 | --- | --- | --- |
 | Lab 4: Cartoon Avatar Generation Based on GAN | Generate anime avatars using DCGAN. | [Go to Lab 4](day2/lab4/README.md) |
@@ -53,6 +55,9 @@ aiteaching-en/
 │   ├── lab2/                         # PCB defect detection; assets downloaded via OBS
 │   └── lab3/                         # Sentiment classification; assets downloaded via OBS
 └── day2/                             # Day 2: 2026-12-17
+    ├── README.md                     # Lab overview and terminal guide
+    ├── console.py                    # Live progress and training results
+    ├── prepare_data.py               # Download and verify lab inputs
     ├── lab4/                         # Cartoon avatar generation
     ├── lab5/                         # German-to-English translation
     └── lab6/                         # DeepSeek LoRA fine-tuning

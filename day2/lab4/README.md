@@ -1,55 +1,40 @@
-# Lab 4: Cartoon Avatar Generation Based on GAN
+# Lab 4 · Cartoon avatar generation with DCGAN
 
-[Back to Repository Home](../../README.md)
+[Day 2 overview](../README.md) · [Course home](../../README.md)
 
-Train a MindSpore DCGAN model to generate anime-style cartoon avatars. Prepare the Ascend environment according to the [ModelArts NPU Rental Guide](../../modelarts-guide.md) first; all commands below are executed from the `day2/lab4` directory of this repository.
+Train a generator to create avatars and a discriminator to distinguish generated images from the training data. Use the default MindSpore environment on [ModelArts](../../modelarts-guide.md).
 
-## 1. Environment Check
-
-```bash
-npu-smi info
-```
-Purpose: Verify that the Ascend 910 NPU is visible.
+## 1. Open Lab 4 and prepare the data
 
 ```bash
-curl -I --connect-timeout 10 https://download.mindspore.cn/dataset/Faces/faces.zip
+cd /home/ma-user/work/aiteaching-en/day2/lab4
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python ../prepare_data.py
 ```
-Purpose: Verify connectivity to the dataset download URL.
 
-## 2. Prepare Data
+The first run downloads the [MindSpore Faces archive](https://download.mindspore.cn/dataset/Faces/faces.zip) and checks its SHA-256 digest before extraction. **READY** confirms 70,171 images in `faces/faces/`. Later runs reuse that folder.
+
+## 2. Train for 10 epochs
 
 ```bash
-mkdir -p faces
-wget -P faces https://download.mindspore.cn/dataset/Faces/faces.zip
+python ../console.py run_lab4gan.py
 ```
-Purpose: Download the anime avatar dataset (70,171 images of size 96×96).
 
-```bash
-unzip -q faces/faces.zip -d faces
-ls faces/faces | wc -l
-```
-Purpose: Extract and verify the dataset; the image count should be 70171.
+The default is 10 epochs of 549 batches each. If you previously set `LAB4_EPOCHS`, run `unset LAB4_EPOCHS` to restore that default. The first step and the smaller last batch can each trigger graph compilation.
 
-```bash
-rm faces/faces.zip
-```
-Purpose: Remove the zip archive to save disk space.
+**TRAIN** shows the actual batch number and the two current losses. The script reports the first batch, every 100 batches thereafter and the final batch. **G** is the generator and **D** is the discriminator. **EPOCH** reports the last batch. After training, **MEANS** uses every batch in `outputs/losses.csv`.
 
-## 3. Run the Lab
+## 3. Inspect the generated images
 
-```bash
-export LAB4_EPOCHS=10
-```
-Purpose: Set the number of training epochs (defaults to 10 if unset).
+Open the files in the ModelArts file browser. In a wide terminal with true color, the summary also previews one face from the first grid and one from the last. Compare face structure, edge sharpness and diversity across the grids. Each grid uses fresh random noise. The two losses help explain how the networks interact, but neither directly measures image quality.
 
-```bash
-python run_lab4gan.py 2>&1 | tee lab4_train.log
-```
-Purpose: Start training while using `tee` to mirror logs into `lab4_train.log`.
+| Output | What it shows |
+| --- | --- |
+| `outputs/samples.png` | A batch of real training images |
+| `outputs/epoch_01.png` through `outputs/epoch_10.png` | 24 generated faces after each epoch |
+| `dcgan.gif` | The image grids in training order |
+| `outputs/loss_curve.png` and `outputs/losses.csv` | Both losses for every training step |
+| `generator.ckpt` and `discriminator.ckpt` | The latest saved network weights |
+| `outputs/final.png` | A new grid generated after reloading the saved generator |
 
-## 4. Inspect Results
-
-```bash
-ls -lh outputs/ *.ckpt *.gif
-```
-Purpose: Check generated outputs (`samples.png`, `epoch_XX.png`, `loss_curve.png`, `losses.csv`, `final.png`, `generator.ckpt`, `discriminator.ckpt`, and `dcgan.gif`).
+The next run writes to the same paths. Copy any results you want to keep before starting again.
