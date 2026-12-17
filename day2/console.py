@@ -45,8 +45,8 @@ class Console:
         self.train_loss = self.train_mean = None
         self.saw_numpy = self.predicting = self.training = False
         self.epochs = None
-        if self.lab == 5:
-            match = re.search(r"(?m)^\s*num_epochs\s*=\s*(\d+)", script.read_text(encoding="utf-8"))
+        if self.lab in (5, 6):
+            match = re.search(r"(?m)^\s*num_(?:train_)?epochs\s*=\s*(\d+)", script.read_text(encoding="utf-8"))
             if match:
                 self.epochs = int(match[1])
         self.header(f"DAY 2  /  LAB {self.lab:02d}    {title}")
@@ -121,7 +121,7 @@ class Console:
 
     def show(self, line):
         # Ascend writes dots during compilation, sometimes on the same line.
-        line = re.sub(r"^\.+(?=\[|Epoch:|\d|$)", "", line).strip()
+        line = re.sub(r"^\.+(?![./])", "", line).strip()
         if not line:
             return
         if line.startswith("Traceback ") or "[ERROR]" in line or "Error:" in line:
@@ -136,7 +136,8 @@ class Console:
                                        "return self._float_to_str(self.smallest_subnormal)"):
             return
         if "[WARNING]" in line:
-            return self.write("WARN", line.split("GetJitLevel] ")[-1], "33")
+            notice = re.split(r"(?:GetJitLevel|CheckVmmDriverVersion)\] ", line)[-1]
+            return self.write("WARN", notice, "33")
         if self.lab == 4:
             return self.gan(line)
         bar = BAR.search(line)
@@ -252,6 +253,28 @@ class Console:
         self.write("", line)
 
     def lora(self, line):
+        # Keep the meaning of recurring library notices without showing
+        # installation commands for packages this exercise does not use.
+        if line.startswith("cannot found `mindformers.experimental`"):
+            return self.write("WARN", "Optional MindFormers extension unavailable. Using MindNLP.", "33")
+        if line in ("`pip install git+https://gitee.com/mindspore/mindformers`",
+                    "or remove mindformers by", "`pip uninstall mindformers`"):
+            return
+        if line.startswith(("Building prefix dict", "Loading model from cache /tmp/jieba",
+                            "Loading model cost", "Prefix dict has been built")):
+            return
+        if line.startswith("Qwen2ForCausalLM has generative capabilities"):
+            return self.write("WARN", "Qwen2 generation may require GenerationMixin on newer versions.", "33")
+        if line.startswith(("- If you are the owner of the model architecture code",
+                            "- If you are not the owner of the model architecture class")):
+            return
+        if line.startswith("Sliding Window Attention is enabled but not implemented"):
+            return self.write("WARN", "Sliding window attention is unavailable in eager mode.", "33")
+        examples = re.search(r"Generating train split: (\d+) examples", line)
+        if examples:
+            if int(examples[1]):
+                self.write("DATA", f"{int(examples[1]):,} dialogue examples", row="dataset")
+            return
         if line.startswith("[patch]"):
             return self.write("SETUP", line[7:].strip())
         if line.startswith("['instruction'"):
@@ -294,7 +317,11 @@ class Console:
             if "loss" in stats:
                 loss = float(stats["loss"])
                 self.logged.append(loss)
-                text = f"Epoch {stats.get('epoch', '?')}    Loss {loss:.4f}"
+                step = f"{self.step}/{self.total}    " if self.total else ""
+                epochs = stats.get("epoch", "?")
+                if self.epochs:
+                    epochs += f"/{self.epochs}"
+                text = f"{step}Epochs {epochs}    Loss {loss:.4f}"
                 if "learning_rate" in stats:
                     text += f"    LR {float(stats['learning_rate']):.2e}"
                 return self.write("UPDATE", text)

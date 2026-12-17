@@ -11,6 +11,7 @@ lab4/faces/
 lab4/outputs/
 lab4/dcgan.gif
 lab6/model/
+lab6/.mindnlp/
 lab6/dataset/
 lab6/huanhuan.json
 lab6/peftmodel_0/
