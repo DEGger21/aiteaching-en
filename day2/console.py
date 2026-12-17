@@ -22,6 +22,7 @@ SCRIPTS = {
     "run_lora_local.py": (6, "Dialogue fine-tuning", "DeepSeek-R1-Distill-Qwen-1.5B / LoRA"),
 }
 BAR = re.compile(r"(?:Epoch: (\d+):)?\s*\d+%\|[^|]*\|\s*(\d+)/(\d+) \[(.*?)\]")
+DEFAULT_PREVIEW_WIDTH = 16
 
 
 def duration(seconds):
@@ -30,12 +31,13 @@ def duration(seconds):
 
 
 class Console:
-    def __init__(self, script, log=None):
+    def __init__(self, script, log=None, preview_width=DEFAULT_PREVIEW_WIDTH, preview_only=False):
         self.lab, title, model = SCRIPTS[script.name]
         self.log = log
         self.live = sys.stdout.isatty() and os.getenv("TERM") != "dumb"
         self.color = self.live and "NO_COLOR" not in os.environ
         self.width = min(92, (shutil.get_terminal_size().columns or 80) - 1)
+        self.preview_width = preview_width
         self.started = time.monotonic()
         self.wall_start = time.time()
         self.pending = self.waiting = self.last_step = None
@@ -50,8 +52,9 @@ class Console:
             if match:
                 self.epochs = int(match[1])
         self.header(f"DAY 2  /  LAB {self.lab:02d}    {title}")
-        self.write("MODEL", model)
-        self.wait("Loading the runtime and data")
+        if not preview_only:
+            self.write("MODEL", model)
+            self.wait("Loading the runtime and data")
 
     def paint(self, text, style):
         return f"\033[{style}m{text}\033[0m" if self.color else text
@@ -332,29 +335,45 @@ class Console:
         path = Path(path)
         return path.is_file() and path.stat().st_mtime >= self.wall_start and path.stat().st_size > 0
 
-    def preview_grids(self, first, last):
-        # The original GAN saves an 8 x 3 grid. Show a sample from each grid
-        # only in terminals that can render RGB half-blocks without wrapping.
-        if (not self.color or self.width < 64 or os.getenv("COLORTERM") not in ("truecolor", "24bit")
+    def preview_grids(self, grids):
+        if not self.preview_width:
+            return
+        if (not self.color or os.getenv("COLORTERM") not in ("truecolor", "24bit")
                 or (sys.stdout.encoding or "").lower() != "utf-8"):
+            return
+        # One terminal cell holds two vertical pixels. Recheck the available
+        # width here because the window may have changed during training.
+        gap = "    "
+        columns = (shutil.get_terminal_size().columns or 80) - 1
+        available = (columns - 2 - len(gap) * (len(grids) - 1)) // len(grids)
+        size = min(self.preview_width, available)
+        size -= size % 2
+        if size < 8:
             return
         from PIL import Image
         samples = []
-        for path in (first, last):
+        for path in grids:
             with Image.open(path) as grid:
+                # The original GAN saves a grid of 8 by 3 faces.
                 crop = grid.crop((0, 0, grid.width // 8, grid.height // 3))
-                samples.append(crop.convert("RGB").resize((28, 28)))
-        self.write("", f"  {Path(first).stem:<32}{Path(last).stem}")
-        for y in range(0, 28, 2):
+                samples.append(crop.convert("RGB").resize((size, size), Image.Resampling.LANCZOS))
+        self.write("", "  " + gap.join(Path(path).stem.center(size) for path in grids))
+        for y in range(0, size, 2):
             panels = []
             for sample in samples:
                 pixels = []
-                for x in range(28):
+                for x in range(size):
                     top = "%d;%d;%d" % sample.getpixel((x, y))
                     bottom = "%d;%d;%d" % sample.getpixel((x, y + 1))
                     pixels.append(f"\033[38;2;{top};48;2;{bottom}m▀")
                 panels.append("".join(pixels) + "\033[0m")
-            self.write("", "  " + "    ".join(panels))
+            self.write("", "  " + gap.join(panels))
+
+    def show_grids(self, grids, preview=True):
+        selected = [grids[0], grids[-1]] if len(grids) > 1 else [grids[0]]
+        self.write("GRIDS", "    ".join(map(str, selected)), "32")
+        if preview:
+            self.preview_grids(selected)
 
     def gan_report(self, success):
         if not self.rows:
@@ -381,9 +400,7 @@ class Console:
         grids = [f"outputs/epoch_{i:02d}.png" for i in self.rows]
         grids = [path for path in grids if self.generated(path)]
         if grids:
-            self.write("GRIDS", "    ".join(dict.fromkeys([grids[0], grids[-1]])), "32")
-            if success and len(grids) > 1:
-                self.preview_grids(grids[0], grids[-1])
+            self.show_grids(grids, preview=success)
         for label, paths in (("IMAGES", ("outputs/samples.png", "outputs/final.png", "dcgan.gif")),
                              ("LOSSES", ("outputs/loss_curve.png", "outputs/losses.csv")),
                              ("WEIGHTS", ("generator.ckpt", "discriminator.ckpt"))):
@@ -442,16 +459,34 @@ class Console:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw-log", type=Path, help="Also save the original output to a new log file")
-    parser.add_argument("script", type=Path, choices=[Path(name) for name in SCRIPTS])
+    parser.add_argument("--preview-width", type=int, metavar="COLS", default=DEFAULT_PREVIEW_WIDTH,
+                        help="Lab 4 columns per face (default %(default)s, 0 hides previews)")
+    parser.add_argument("--preview-only", action="store_true",
+                        help="Show saved Lab 4 grids from outputs/ without running training")
+    parser.add_argument("script", nargs="?", type=Path, choices=[Path(name) for name in SCRIPTS])
     parser.add_argument("args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    if args.preview_width and not 8 <= args.preview_width <= 64:
+        parser.error("Choose a preview width from 8 to 64 columns, or 0 to hide previews.")
+    if args.preview_only:
+        if args.script or args.args or args.raw_log:
+            parser.error("Use --preview-only without a training script or log file.")
+        grids = sorted((p for p in Path("outputs").glob("epoch_*.png") if p.stem[6:].isdigit()),
+                       key=lambda p: int(p.stem[6:]))
+        if not grids:
+            parser.error("No saved outputs/epoch_*.png files. Run Lab 4 first.")
+        display = Console(Path("run_lab4gan.py"), preview_width=args.preview_width, preview_only=True)
+        display.show_grids(grids)
+        return 0
+    if args.script is None:
+        parser.error("Specify a lab script or use --preview-only.")
     if not args.script.is_file():
         parser.error(f"Open the folder containing {args.script} first.")
     try:
         log = args.raw_log.open("x", buffering=1, encoding="utf-8") if args.raw_log else None
     except OSError as error:
         parser.error(str(error))
-    display = Console(args.script, log)
+    display = Console(args.script, log, args.preview_width)
     command = [sys.executable, "-u", str(args.script), *args.args]
     # Give Ascend workers a separate process group so a stop does not kill the summary.
     with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,

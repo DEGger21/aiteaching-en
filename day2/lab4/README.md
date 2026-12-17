@@ -26,7 +26,21 @@ The default is 10 epochs of 549 batches each. If you previously set `LAB4_EPOCHS
 
 ## 3. Inspect the generated images
 
-Open the files in the ModelArts file browser. In a wide terminal with true color, the summary also previews one face from the first grid and one from the last. Compare face structure, edge sharpness and diversity across the grids. Each grid uses fresh random noise. The two losses help explain how the networks interact, but neither directly measures image quality.
+In a true-color terminal, each face takes **16 columns and 8 rows** by default. To try a smaller size on the saved images without training again, run this from `lab4/`.
+
+```bash
+python ../console.py --preview-only --preview-width 12
+```
+
+To use that size at the end of a new training run, put the option before the script name.
+
+```bash
+python ../console.py --preview-width 12 run_lab4gan.py
+```
+
+Use `--preview-width 0` to hide the thumbnails and keep the file paths. The console accepts 8 to 64 columns per face, rounds down to an even width and shrinks the previews to fit narrow terminals. The saved PNGs and GIF keep their original resolution.
+
+Open the files in the ModelArts file browser to compare face structure, edge sharpness and diversity across the grids. Each grid uses fresh random noise. The two losses help explain how the networks interact, but neither directly measures image quality.
 
 | Output | What it shows |
 | --- | --- |
