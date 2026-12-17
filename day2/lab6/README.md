@@ -32,6 +32,8 @@ The helper extracts `huanhuan.json` and `peftmodel_0/` from the included `datase
 
 The first optimizer step includes compilation. **WAIT** tracks the time spent in that stage. The script uses a batch size of 4 and accumulates gradients over 2 batches per optimizer step.
 
+If you see **BUSY**, wait for the other job to finish. If training stops with **EL0004** or **Malloc device memory failed**, run `npu-smi info` to check which processes still hold NPU memory. When the card is idle, repeat the command in Step 3. You can reuse the environment, dataset and base model.
+
 | Terminal label | What it shows |
 | --- | --- |
 | **EXAMPLE** | A training example from the 3,729 dialogue records. |
@@ -55,7 +57,7 @@ ls -lh output/DeepSeek_423/checkpoint-*/adapter_model/
 For a long run over SSH, you can use the following command **instead of** the foreground command in Step 3. It saves plain-text progress to a log.
 
 ```bash
-nohup /home/ma-user/work/envs/exp6/bin/python -u ../console.py run_lora_local.py > lab6_train.log 2>&1 < /dev/null &
+nohup /home/ma-user/work/envs/exp6/bin/python -u ../console.py run_lora_local.py >> lab6_train.log 2>&1 < /dev/null &
 tail -f lab6_train.log
 ```
 

@@ -46,6 +46,7 @@ class Console:
         self.epoch = self.step = self.total = 0
         self.train_loss = self.train_mean = None
         self.saw_numpy = self.predicting = self.training = False
+        self.out_of_memory = False
         self.epochs = None
         if self.lab in (5, 6):
             match = re.search(r"(?m)^\s*num_(?:train_)?epochs\s*=\s*(\d+)", script.read_text(encoding="utf-8"))
@@ -127,6 +128,8 @@ class Console:
         line = re.sub(r"^\.+(?![./])", "", line).strip()
         if not line:
             return
+        if "Malloc device memory failed" in line or "EL0004:" in line:
+            self.out_of_memory = True
         if line.startswith("Traceback ") or "[ERROR]" in line or "Error:" in line:
             self.waiting = None
             return self.write("ERROR", line, "31")
@@ -458,6 +461,19 @@ class Console:
             self.write("STOPPED", f"Interrupted after {elapsed}", "33")
         else:
             self.write("STOPPED", f"Exit code {code}    Elapsed {elapsed}", "31")
+            if self.out_of_memory:
+                self.write("MEMORY", "Ascend ran out of memory. Check npu-smi info and retry with one lab running.", "33")
+
+
+def npu_processes():
+    """Check for jobs started outside the console on the single-NPU course image."""
+    try:
+        result = subprocess.run(["npu-smi", "info"], capture_output=True, text=True,
+                                errors="replace", timeout=5, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    # Process rows start with the NPU and chip numbers, then the process ID.
+    return re.findall(r"^\|\s*\d+\s+\d+\s*\|\s*(\d+)\s*\|", result.stdout, re.MULTILINE)
 
 
 def main():
@@ -486,6 +502,34 @@ def main():
         parser.error("Specify a lab script or use --preview-only.")
     if not args.script.is_file():
         parser.error(f"Open the folder containing {args.script} first.")
+    if not sys.platform.startswith("linux"):
+        return launch(args, parser)
+
+    # Two labs can both start importing MindSpore before either appears in npu-smi.
+    import fcntl
+    folder = Path.home() / ".cache" / "aiteaching"
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / "day2-npu.lock").open("a+", encoding="utf-8") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            lock.seek(0)
+            owner = lock.read().strip() or "Another Day 2 session"
+            print(f"  BUSY     {owner} is running. Wait for it to finish, then retry.", file=sys.stderr)
+            return 1
+        lock.truncate(0)
+        lock.write(f"Lab {SCRIPTS[args.script.name][0]} (console PID {os.getpid()})")
+        lock.flush()
+        pids = npu_processes()
+        if pids:
+            print(f"  BUSY     NPU in use by PID {', '.join(pids)}. Check npu-smi info and retry when idle.",
+                  file=sys.stderr)
+            return 1
+        # Keep the reservation if the launcher exits before the training process.
+        return launch(args, parser, (lock.fileno(),))
+
+
+def launch(args, parser, pass_fds=()):
     try:
         log = args.raw_log.open("x", buffering=1, encoding="utf-8") if args.raw_log else None
     except OSError as error:
@@ -494,7 +538,7 @@ def main():
     command = [sys.executable, "-u", str(args.script), *args.args]
     # Give Ascend workers a separate process group so a stop does not kill the summary.
     with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                          errors="replace", start_new_session=True) as child:
+                          errors="replace", start_new_session=True, pass_fds=pass_fds) as child:
         def forward(sig, frame):
             try:
                 os.killpg(child.pid, sig)

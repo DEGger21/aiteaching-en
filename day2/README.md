@@ -19,6 +19,7 @@ From a lab folder, `python ../prepare_data.py` checks the files needed for that 
 [console.py](console.py) runs the lab script with the current Python interpreter, forwards its arguments and formats its output. The model, optimizer and number of epochs come from the lab script.
 
 - **WAIT** shows elapsed time in an interactive terminal. The first graph compilation can take several minutes.
+- **BUSY** means the new command did not start. On ModelArts, the console reserves the NPU across Day 2 terminals from startup through exit. It also checks `npu-smi info` for other active processes. Wait for the current job to finish, then repeat your command.
 - **TRAIN** and **VALID** advance only when the script reports a batch or optimizer step. Some scripts log at intervals, so progress can jump.
 - **DONE** indicates a clean exit. **STOPPED** marks an interruption or error. A partial run can show completed measurements without a final prediction.
 
