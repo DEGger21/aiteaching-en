@@ -146,7 +146,8 @@ class Console:
                 return self.translation_step(bar)
             if self.lab == 6 and self.training:
                 step, total = int(bar[2]), int(bar[3])
-                if step and total:
+                # The trainer redraws the same step after a log entry and on close.
+                if step and total and (step, total) != (self.step, self.total):
                     loss = f"logged loss {self.logged[-1]:.4f}" if self.logged else ""
                     self.progress("TRAIN", step, total, loss)
                 return
